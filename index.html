@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>유준 킹덤 (ULTRA 에디션)</title>
+  <style>
+    :root {
+      --bg-deep: #0f0c24;
+      --bg-panel: #1b163a;
+      --bg-panel-2: #241d4c;
+      --gold: #ffd166;
+      --gold-dark: #c9921e;
+      --gold-glow: rgba(255, 209, 102, 0.45);
+      --text: #f8f5ff;
+      --muted: #b3a8d8;
+      --mint: #38e4ae;
+      --cyan: #4cc9f0;
+      --pink: #ff5ca8;
+      --border: rgba(255, 209, 102, 0.28);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: radial-gradient(circle at top, #271f54 0%, #120e2b 55%, #090717 100%);
+      color: var(--text);
+      padding: 16px 12px 40px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: linear-gradient(160deg, rgba(36, 29, 76, 0.96), rgba(20, 16, 44, 0.98));
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #fff5cc 0%, #ffd166 55%, #e59f1f 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 12px rgba(255, 209, 102, 0.25);
+    }
+    .grade-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #161130;
+      background: linear-gradient(90deg, #ffd166, #fff0b3, #ffb703);
+      box-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
+    }
+    .date-pill {
+      background: rgba(12, 9, 28, 0.72);
+      border: 1px solid rgba(76, 201, 240, 0.45);
+      color: #9ae8ff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stat-box {
+      background: rgba(10, 8, 24, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .stat-value {
+      font-size: 1.08rem;
+      font-weight: 900;
+      margin-top: 4px;
+      color: #fff;
+    }
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.mint { color: var(--mint); }
+
+    .xp-wrap {
+      margin-top: 12px;
+    }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+    .xp-bar {
+      height: 12px;
+      background: rgba(9, 7, 22, 0.85);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4cc9f0, #38e4ae, #ffd166);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px rgba(56, 228, 174, 0.6);
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      height: 270px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 209, 102, 0.45);
+      background: linear-gradient(180deg, #161134 0%, #2b1d5e 62%, #191233 100%);
+      transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .stage.active {
+      background: linear-gradient(180deg, #2b4db8 0%, #4f8ef7 50%, #7cc6ff 82%, #3a4f96 100%);
+      border-color: #7ae5ff;
+      box-shadow: 0 0 28px rgba(76, 201, 240, 0.35);
+    }
+    .stage.fever {
+      background: linear-gradient(180deg, #6e2800 0%, #d95d1e 35%, #ffbe3b 78%, #ffdf73 100%);
+      border-color: #fff0a6;
+      box-shadow: 0 0 36px rgba(255, 209, 102, 0.65);
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .castle-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 110px;
+      z-index: 1;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .magic-circle {
+      position: absolute;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 209, 102, 0.45);
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.25), inset 0 0 24px rgba(255, 209, 102, 0.16);
+      z-index: 1;
+      opacity: 0.18;
+      transition: opacity 0.4s ease;
+    }
+    .stage.active .magic-circle {
+      opacity: 0.72;
+      animation: spin 16s linear infinite;
+    }
+    .stage.fever .magic-circle {
+      opacity: 0.95;
+      border-color: #fff3b0;
+      box-shadow: 0 0 40px rgba(255, 236, 130, 0.7), inset 0 0 30px rgba(255, 236, 130, 0.45);
+      animation: spin 6s linear infinite;
+    }
+
+    .hero-wrap {
+      position: relative;
+      z-index: 3;
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage:not(.active):not(.fever) .hero-wrap {
+      animation: sleepFloat 2.8s ease-in-out infinite;
+    }
+    .stage.active .hero-wrap {
+      animation: heroHop 1.05s ease-in-out infinite;
+    }
+    .stage.fever .hero-wrap {
+      animation: feverBounce 0.65s ease-in-out infinite;
+    }
+
+    .zzz {
+      position: absolute;
+      top: 26px;
+      right: 98px;
+      color: #c7d2fe;
+      font-weight: 900;
+      font-size: 1.25rem;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .stage:not(.active):not(.fever) .zzz {
+      opacity: 1;
+      animation: zzzRise 2.2s ease-in-out infinite;
+    }
+
+    .status-bubble {
+      position: relative;
+      z-index: 5;
+      margin-top: 8px;
+      background: rgba(11, 8, 26, 0.76);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #fff6d1;
+      backdrop-filter: blur(4px);
+      text-align: center;
+      max-width: 92%;
+    }
+
+    .stage-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      background: linear-gradient(180deg, #2d255c, #1d1740);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 11px 10px;
+      border-radius: 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+    .ctrl-btn:active { transform: scale(0.97); }
+    .ctrl-btn.danger {
+      border-color: rgba(255, 92, 168, 0.45);
+      color: #ffd1e6;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: #ffe9a8;
+    }
+    .sec-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--mint);
+      background: rgba(56, 228, 174, 0.12);
+      border: 1px solid rgba(56, 228, 174, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Quest Buttons */
+    .quests {
+      display: grid;
+      gap: 10px;
+    }
+    .quest-btn {
+      width: 100%;
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(135deg, rgba(42, 34, 88, 0.9), rgba(24, 19, 54, 0.95));
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .quest-btn:active { transform: scale(0.985); }
+    .quest-btn * { pointer-events: none; }
+    .quest-btn.done {
+      border-color: var(--mint);
+      background: linear-gradient(135deg, rgba(22, 82, 70, 0.92), rgba(16, 48, 52, 0.96));
+      box-shadow: 0 0 18px rgba(56, 228, 174, 0.25);
+    }
+    .q-left { display: flex; align-items: center; gap: 12px; }
+    .q-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      background: rgba(11, 8, 26, 0.55);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      flex-shrink: 0;
+    }
+    .q-title { font-weight: 900; font-size: 0.98rem; }
+    .q-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .q-pts {
+      font-weight: 900;
+      font-size: 0.88rem;
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      padding: 6px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .quest-btn.done .q-pts {
+      color: #0f241f;
+      background: var(--mint);
+      border-color: var(--mint);
+    }
+
+    /* Relic Showcase */
+    .relics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .relic-card {
+      background: rgba(12, 9, 28, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 12px 8px;
+      text-align: center;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+      opacity: 0.45;
+      filter: grayscale(0.9);
+    }
+    .relic-card.unlocked {
+      opacity: 1;
+      filter: none;
+      border-color: var(--gold);
+      background: linear-gradient(160deg, rgba(84, 57, 130, 0.85), rgba(31, 22, 66, 0.95));
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.3);
+    }
+    .relic-card.unlocked::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+      transform: translateX(-100%);
+      animation: shine 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .relic-emoji { font-size: 1.85rem; }
+    .relic-name { font-size: 0.74rem; font-weight: 800; margin-top: 6px; color: #fff6d1; line-height: 1.25; }
+    .relic-state { font-size: 0.66rem; color: var(--muted); margin-top: 4px; font-weight: 700; }
+    .relic-card.unlocked .relic-state { color: var(--mint); }
+
+    /* Chart & History */
+    .bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 124px;
+      padding: 8px 4px 0;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 5px;
+    }
+    .bar-num { font-size: 0.65rem; font-weight: 800; color: var(--gold); }
+    .bar {
+      width: 100%;
+      min-height: 8px;
+      border-radius: 8px 8px 3px 3px;
+      background: linear-gradient(180deg, #ffd166, #4cc9f0);
+      transition: height 0.35s ease;
+      box-shadow: 0 0 10px rgba(76, 201, 240, 0.25);
+    }
+    .bar-lbl { font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      padding: 9px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    th { color: var(--muted); font-size: 0.76rem; }
+    .all-clear { color: var(--gold); font-weight: 900; }
+
+    .vault-note {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 15, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modal h3 { margin: 0 0 8px; color: var(--gold); }
+    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+    .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes sleepFloat { 0%, 100% { transform: translateY(8px) rotate(-6deg); } 50% { transform: translateY(2px) rotate(-4deg); } }
+    @keyframes heroHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+    @keyframes feverBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-18px) scale(1.07); } }
+    @keyframes zzzRise { 0% { transform: translate(0, 10px) scale(0.8); opacity: 0; } 50% { opacity: 1; } 100% { transform: translate(18px, -24px) scale(1.2); opacity: 0; } }
+    @keyframes shine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top HUD -->
+    <section class="panel">
+      <div class="hud-top">
+        <div class="brand">
+          <h1>🏰 유준 킹덤</h1>
+          <span class="grade-badge" id="gradeBadge">RARE</span>
+        </div>
+        <span class="date-pill" id="dateBadge"></span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">레벨 / XP</div>
+          <div class="stat-value" id="levelVal">Lv.1 · 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">오늘 점수</div>
+          <div class="stat-value mint" id="todayVal">0점</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">총 누적 점수</div>
+          <div class="stat-value gold" id="totalVal">0점</div>
+        </div>
+      </div>
+
+      <div class="xp-wrap">
+        <div class="xp-meta">
+          <span>레벨업 진행도 (150점마다 진화)</span>
+          <span id="xpText">0 / 150 XP</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      </div>
+    </section>
+
+    <!-- Parallax Stage -->
+    <section class="panel">
+      <div class="stage" id="stage">
+        <canvas id="fxCanvas"></canvas>
+        <div class="magic-circle"></div>
+
+        <!-- Castle silhouette -->
+        <svg class="castle-bg" viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,110 L0,78 L30,78 L30,55 L48,38 L66,55 L66,78 L110,78 L110,50 L125,50 L125,30 L145,10 L165,30 L165,50 L180,50 L180,78 L215,78 L215,42 L235,18 L250,4 L265,18 L285,42 L285,78 L325,78 L325,52 L345,28 L365,52 L365,78 L420,78 L420,56 L440,36 L460,56 L460,78 L500,78 L500,110 Z" fill="#0d0921"/>
+        </svg>
+
+        <div class="zzz">Zzz</div>
+
+        <!-- Cookie Hero SVG -->
+        <div class="hero-wrap" id="heroWrap">
+          <svg viewBox="0 0 180 180" width="146" height="146" aria-label="쿠키 용사">
+            <defs>
+              <radialGradient id="cookieGrad" cx="40%" cy="32%" r="65%">
+                <stop offset="0%" stop-color="#f7c873"/>
+                <stop offset="65%" stop-color="#d4893b"/>
+                <stop offset="100%" stop-color="#9e5b1e"/>
+              </radialGradient>
+              <linearGradient id="capeGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff4d7d"/>
+                <stop offset="100%" stop-color="#9b1d4e"/>
+              </linearGradient>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff4b8"/>
+                <stop offset="55%" stop-color="#ffd166"/>
+                <stop offset="100%" stop-color="#d48a15"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Wings (Lv.3+) -->
+            <g id="heroWings" style="display:none;">
+              <path d="M58,94 C22,68 12,92 26,112 C38,112 50,108 60,104 Z" fill="url(#goldGrad)" stroke="#9e620b" stroke-width="2.5"/>
+              <path d="M122,94 C158,68 168,92 154,112 C142,112 130,108 120,104 Z" fill="url(#goldGrad)" stroke="#9e620b" stroke-width="2.5"/>
+            </g>
+
+            <!-- Cape -->
+            <path id="heroCape" d="M58,104 Q90,156 122,104 L132,148 Q90,162 48,148 Z" fill="url(#capeGrad)" stroke="#5c0d2e" stroke-width="2.5"/>
+
+            <!-- Body -->
+            <rect x="66" y="102" width="48" height="40" rx="18" fill="url(#cookieGrad)" stroke="#6e3b10" stroke-width="3"/>
+
+            <!-- Head -->
+            <circle cx="90" cy="76" r="42" fill="url(#cookieGrad)" stroke="#6e3b10" stroke-width="3"/>
+            <!-- Icing swirl -->
+            <path d="M58,56 Q72,38 92,46 Q108,34 122,58" fill="none" stroke="#fff7e6" stroke-width="6" stroke-linecap="round"/>
+
+            <!-- Crown (Lv.2+) -->
+            <g id="heroCrown" style="display:none;">
+              <path d="M68,40 L74,20 L90,32 L106,20 L112,40 Z" fill="url(#goldGrad)" stroke="#8c5406" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="90" cy="31" r="4" fill="#ff4d7d"/>
+            </g>
+
+            <!-- Awake eyes -->
+            <g id="eyesAwake" style="display:none;">
+              <circle cx="76" cy="76" r="6" fill="#2b1708"/>
+              <circle cx="74" cy="74" r="2.2" fill="#fff"/>
+              <circle cx="104" cy="76" r="6" fill="#2b1708"/>
+              <circle cx="102" cy="74" r="2.2" fill="#fff"/>
+              <ellipse cx="64" cy="86" rx="6" ry="3.5" fill="#ff7b9c" opacity="0.7"/>
+              <ellipse cx="116" cy="86" rx="6" ry="3.5" fill="#ff7b9c" opacity="0.7"/>
+              <path d="M81,88 Q90,98 99,88" fill="none" stroke="#592e0d" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- Sleeping eyes -->
+            <g id="eyesSleep">
+              <path d="M69,78 Q76,84 83,78" fill="none" stroke="#4a260a" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M97,78 Q104,84 111,78" fill="none" stroke="#4a260a" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="90" cy="92" r="4.5" fill="#6b3410"/>
+            </g>
+
+            <!-- Cozy blanket when sleeping -->
+            <g id="sleepBlanket">
+              <rect x="46" y="102" width="88" height="46" rx="18" fill="#5e54c4" stroke="#c8bfff" stroke-width="3"/>
+              <path d="M52,118 L128,118 M52,134 L128,134" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-dasharray="10 8"/>
+              <circle cx="90" cy="118" r="7" fill="#ffd166" opacity="0.85"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="status-bubble" id="statusBubble">Zzz... 공부하면 쿠키 용사가 깨어나요!</div>
+      </div>
+
+      <div class="stage-actions">
+        <button class="ctrl-btn" type="button" id="nextDayBtn">⏭ 다음 날로 이동</button>
+        <button class="ctrl-btn danger" type="button" id="resetBtn">🔄 기록 초기화</button>
+      </div>
+    </section>
+
+    <!-- Quests -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>⚔️ 오늘의 퀘스트</h2>
+        <span class="sec-tag" id="questCountTag">0 / 3 완료</span>
+      </div>
+      <div class="quests" id="questList"></div>
+    </section>
+
+    <!-- Relic Showcase -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>✨ 왕국 유물 진열장</h2>
+        <span class="sec-tag">오늘 활성화</span>
+      </div>
+      <div class="relics" id="relicGrid"></div>
+    </section>
+
+    <!-- 7-day History -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>📊 최근 7일 누적 점수</h2>
+        <span class="sec-tag">자동 저장</span>
+      </div>
+      <div class="bars" id="bars"></div>
+      <table>
+        <thead>
+          <tr><th>날짜</th><th>완료</th><th>오늘</th><th>누적</th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </section>
+
+    <!-- Reward Vault Placeholder -->
+    <section class="panel">
+      <div class="sec-head">
+        <h2>💎 왕실 보물창고 (보상 상점)</h2>
+        <span class="sec-tag">추후 업데이트</span>
+      </div>
+      <p class="vault-note">보상 규칙(예: 500점 교환권, 주말 게임 시간 등)을 정하시면 이곳에 점수 차감형 교환 버튼이 추가됩니다.</p>
+    </section>
+  </div>
+
+  <!-- Custom Reset Modal -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal">
+      <h3>기록을 초기화할까요?</h3>
+      <p>저장된 날짜별 점수와 레벨이 모두 처음으로 돌아갑니다.</p>
+      <div class="modal-btns">
+        <button class="ctrl-btn" type="button" id="cancelResetBtn">취소</button>
+        <button class="ctrl-btn danger" type="button" id="confirmResetBtn">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTS = [
+      { id: "eng", icon: "📘", title: "영어 공부하기", sub: "영단어 20개 + 문장 5개 소리 내어 읽기", pts: 50, relicName: "설탕노움 영어사전", relicIcon: "📖" },
+      { id: "book", icon: "📚", title: "책 읽기", sub: "20분 집중 독서 + 한 줄 메모", pts: 50, relicName: "잼스톤 독서대", relicIcon: "🔮" },
+      { id: "dad", icon: "👨‍👦", title: "아빠와 영어공부", sub: "아빠와 짧은 대화·표현 연습", pts: 50, relicName: "아빠 쿠키 응원 깃발", relicIcon: "🚩" }
+    ];
+
+    const STORAGE_KEY = "yujun_kingdom_ultra_v1";
+    let memoryStore = null;
+
+    function formatDate(offsetDays = 0, baseIso = null) {
+      const d = baseIso ? new Date(baseIso + "T00:00:00") : new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function defaultState() {
+      const today = formatDate(0);
+      return {
+        date: today,
+        checked: [],
+        totalScore: 0,
+        history: [{ date: today, completed: 0, dailyScore: 0, totalScore: 0 }]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : defaultState();
+      } catch (_) {
+        return memoryStore ? JSON.parse(JSON.stringify(memoryStore)) : defaultState();
+      }
+    }
+
+    function saveState(st) {
+      memoryStore = JSON.parse(JSON.stringify(st));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+    }
+
+    let state = loadState();
+
+    // Particle canvas
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function burstParticles(count = 26, mode = "active") {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const palette = mode === "fever"
+        ? ["#fff6b3", "#ffd166", "#ff5ca8", "#38e4ae", "#ffffff"]
+        : ["#4cc9f0", "#ffd166", "#38e4ae", "#ffffff"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.6 + Math.random() * 4.2;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          life: 1,
+          size: 2.5 + Math.random() * 4,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      }
+    }
+
+    function tickParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const completed = state.checked.length;
+      if (completed === QUESTS.length && Math.random() < 0.25) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: canvas.height + 6,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: -(2 + Math.random() * 2.5),
+          life: 1,
+          size: 2 + Math.random() * 3.5,
+          color: Math.random() < 0.5 ? "#fff0a6" : "#ff85b3"
+        });
+      }
+      particles = particles.filter(p => p.life > 0.02);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.life -= 0.02;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(tickParticles);
+    }
+
+    function syncTodayHistory() {
+      const dailyScore = QUESTS.filter(q => state.checked.includes(q.id)).reduce((s, q) => s + q.pts, 0);
+      const prevTotal = state.history
+        .filter(h => h.date !== state.date)
+        .reduce((max, h) => Math.max(max, h.totalScore), 0);
+      state.totalScore = prevTotal + dailyScore;
+
+      const entry = {
+        date: state.date,
+        completed: state.checked.length,
+        dailyScore,
+        totalScore: state.totalScore
+      };
+      const idx = state.history.findIndex(h => h.date === state.date);
+      if (idx >= 0) state.history[idx] = entry;
+      else state.history.push(entry);
+      state.history.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function getGrade(level) {
+      if (level >= 5) return "ANCIENT";
+      if (level >= 3) return "EPIC";
+      if (level >= 2) return "RARE";
+      return "COMMON";
+    }
+
+    function render() {
+      syncTodayHistory();
+      saveState(state);
+
+      const todayEntry = state.history.find(h => h.date === state.date) || { dailyScore: 0, completed: 0 };
+      const level = Math.floor(state.totalScore / 150) + 1;
+      const xp = state.totalScore % 150;
+
+      document.getElementById("dateBadge").textContent = state.date;
+      document.getElementById("gradeBadge").textContent = getGrade(level);
+      document.getElementById("levelVal").textContent = `Lv.${level} · ${xp}`;
+      document.getElementById("todayVal").textContent = `${todayEntry.dailyScore}점`;
+      document.getElementById("totalVal").textContent = `${state.totalScore}점`;
+      document.getElementById("xpText").textContent = `${xp} / 150 XP`;
+      document.getElementById("xpFill").style.width = `${Math.round((xp / 150) * 100)}%`;
+      document.getElementById("questCountTag").textContent = `${todayEntry.completed} / ${QUESTS.length} 완료`;
+
+      // Stage state
+      const stage = document.getElementById("stage");
+      const bubble = document.getElementById("statusBubble");
+      const eyesAwake = document.getElementById("eyesAwake");
+      const eyesSleep = document.getElementById("eyesSleep");
+      const blanket = document.getElementById("sleepBlanket");
+      const crown = document.getElementById("heroCrown");
+      const wings = document.getElementById("heroWings");
+
+      stage.classList.remove("active", "fever");
+      crown.style.display = level >= 2 ? "block" : "none";
+      wings.style.display = level >= 3 ? "block" : "none";
+
+      if (todayEntry.completed === 0) {
+        eyesAwake.style.display = "none";
+        eyesSleep.style.display = "block";
+        blanket.style.display = "block";
+        bubble.textContent = "Zzz... 공부하면 쿠키 용사가 깨어나요!";
+      } else if (todayEntry.completed < QUESTS.length) {
+        stage.classList.add("active");
+        eyesAwake.style.display = "block";
+        eyesSleep.style.display = "none";
+        blanket.style.display = "none";
+        const activeNames = QUESTS.filter(q => state.checked.includes(q.id)).map(q => q.relicName).join(" · ");
+        bubble.textContent = `활동 중! ${activeNames}`;
+      } else {
+        stage.classList.add("fever");
+        eyesAwake.style.display = "block";
+        eyesSleep.style.display = "none";
+        blanket.style.display = "none";
+        bubble.textContent = "🔥 피버 타임! 오늘 퀘스트 3/3 올클리어!";
+      }
+
+      // Quests
+      const list = document.getElementById("questList");
+      list.innerHTML = "";
+      QUESTS.forEach(q => {
+        const done = state.checked.includes(q.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `quest-btn ${done ? "done" : ""}`;
+        btn.innerHTML = `
+          <div class="q-left">
+            <div class="q-icon">${done ? "✅" : q.icon}</div>
+            <div>
+              <div class="q-title">${q.title}</div>
+              <div class="q-sub">${q.sub}</div>
+            </div>
+          </div>
+          <div class="q-pts">${done ? "완료!" : "+" + q.pts + "점"}</div>
+        `;
+        btn.addEventListener("click", () => {
+          if (done) {
+            state.checked = state.checked.filter(id => id !== q.id);
+          } else {
+            state.checked = [...state.checked, q.id];
+            burstParticles(state.checked.length === QUESTS.length ? 42 : 24, state.checked.length === QUESTS.length ? "fever" : "active");
+          }
+          render();
+        });
+        list.appendChild(btn);
+      });
+
+      // Relics
+      const relicGrid = document.getElementById("relicGrid");
+      relicGrid.innerHTML = QUESTS.map(q => {
+        const unlocked = state.checked.includes(q.id);
+        return `
+          <div class="relic-card ${unlocked ? "unlocked" : ""}">
+            <div class="relic-emoji">${q.relicIcon}</div>
+            <div class="relic-name">${q.relicName}</div>
+            <div class="relic-state">${unlocked ? "발동 중" : "잠김"}</div>
+          </div>
+        `;
+      }).join("");
+
+      // 7-day chart
+      const recent = state.history.slice(-7);
+      const maxTotal = Math.max(150, ...recent.map(h => h.totalScore));
+      const bars = document.getElementById("bars");
+      bars.innerHTML = recent.map(h => {
+        const pct = Math.max(8, Math.round((h.totalScore / maxTotal) * 100));
+        return `
+          <div class="bar-col">
+            <div class="bar-num">${h.totalScore}</div>
+            <div class="bar" style="height:${pct}%"></div>
+            <div class="bar-lbl">${h.date.slice(5)}</div>
+          </div>
+        `;
+      }).join("");
+
+      // History table
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = [...state.history].reverse().map(h => `
+        <tr>
+          <td>${h.date}</td>
+          <td class="${h.completed === QUESTS.length ? "all-clear" : ""}">${h.completed}/${QUESTS.length}${h.completed === QUESTS.length ? " ✨" : ""}</td>
+          <td>+${h.dailyScore}점</td>
+          <td><strong>${h.totalScore}점</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      state.date = formatDate(1, state.date);
+      state.checked = [];
+      render();
+    });
+
+    const resetModal = document.getElementById("resetModal");
+    document.getElementById("resetBtn").addEventListener("click", () => resetModal.classList.add("open"));
+    document.getElementById("cancelResetBtn").addEventListener("click", () => resetModal.classList.remove("open"));
+    document.getElementById("confirmResetBtn").addEventListener("click", () => {
+      state = defaultState();
+      resetModal.classList.remove("open");
+      render();
+    });
+
+    resizeCanvas();
+    render();
+    tickParticles();
+  </script>
+</body>
+</html>
