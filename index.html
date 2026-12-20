@@ -317,17 +317,26 @@
       color: #ffd1e6;
     }
 
+    /* Section Header */
     .sec-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
     }
     .sec-head h2 {
       margin: 0;
       font-size: 1.06rem;
       font-weight: 900;
       color: #ffe9a8;
+    }
+    .sec-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .sec-tag {
       font-size: 0.72rem;
@@ -338,8 +347,32 @@
       padding: 4px 10px;
       border-radius: 999px;
     }
+    .date-input {
+      appearance: none;
+      background: rgba(10, 8, 24, 0.65);
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      color: #fffbdf;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .sm-btn {
+      appearance: none;
+      background: rgba(76, 201, 240, 0.15);
+      border: 1px solid rgba(76, 201, 240, 0.35);
+      color: #9ae8ff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
 
-    .quests { display: grid; gap: 10px; }
+    /* Quest Buttons */
+    .quests { display: grid; gap: 10px; margin-top: 10px; }
     .quest-btn {
       width: 100%;
       appearance: none;
@@ -394,6 +427,7 @@
       border-color: var(--mint);
     }
 
+    /* Relic Showcase */
     .relics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -432,6 +466,7 @@
     .relic-state { font-size: 0.66rem; color: var(--muted); margin-top: 4px; font-weight: 700; }
     .relic-card.unlocked .relic-state { color: var(--mint); }
 
+    /* Chart & History */
     .bars {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -536,7 +571,7 @@
           <div class="stat-value" id="levelVal">Lv.1 · 0</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">오늘 점수</div>
+          <div class="stat-label">선택한 날 점수</div>
           <div class="stat-value mint" id="todayVal">0점</div>
         </div>
         <div class="stat-box">
@@ -636,8 +671,13 @@
     <!-- Quests -->
     <section class="panel">
       <div class="sec-head">
-        <h2>⚔️ 오늘의 퀘스트</h2>
-        <span class="sec-tag" id="questCountTag">0 / 3 완료</span>
+        <h2>⚔️ 퀘스트 체크</h2>
+        <div class="sec-row">
+          <button class="sm-btn" type="button" id="yesterdayBtn">◀ 어제</button>
+          <input type="date" class="date-input" id="questDateInput" />
+          <button class="sm-btn" type="button" id="todayBtn">오늘</button>
+          <span class="sec-tag" id="viewingDateTag">오늘</span>
+        </div>
       </div>
       <div class="quests" id="questList"></div>
     </section>
@@ -646,7 +686,7 @@
     <section class="panel">
       <div class="sec-head">
         <h2>✨ 왕국 유물 진열장</h2>
-        <span class="sec-tag">오늘 활성화</span>
+        <span class="sec-tag" id="questCountTag">0 / 3 완료</span>
       </div>
       <div class="relics" id="relicGrid"></div>
     </section>
@@ -660,7 +700,7 @@
       <div class="bars" id="bars"></div>
       <table>
         <thead>
-          <tr><th>날짜</th><th>완료</th><th>오늘</th><th>누적</th></tr>
+          <tr><th>날짜</th><th>완료</th><th>해당일</th><th>누적</th></tr>
         </thead>
         <tbody id="historyBody"></tbody>
       </table>
@@ -719,12 +759,16 @@
     ];
 
     let currentPlayer = "user1";
+    let viewingDate = "";
     const memoryStore = {};
 
     function formatDate(offsetDays = 0, baseIso = null) {
       const d = baseIso ? new Date(baseIso + "T00:00:00") : new Date();
       d.setDate(d.getDate() + offsetDays);
-      return d.toISOString().slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
     }
 
     function defaultState() {
@@ -733,7 +777,7 @@
         date: today,
         checked: [],
         totalScore: 0,
-        history: [{ date: today, completed: 0, dailyScore: 0, totalScore: 0 }]
+        history: [{ date: today, checkedIds: [], completed: 0, dailyScore: 0, totalScore: 0 }]
       };
     }
 
@@ -755,16 +799,16 @@
       try { localStorage.setItem(storageKey(playerId), JSON.stringify(st)); } catch (_) {}
     }
 
-    async function syncFirestore(playerId, st, todayEntry, level) {
+    async function syncFirestore(playerId, st, viewingEntry, level) {
       try {
         await setDoc(doc(db, "scores", playerId), {
           playerId,
           name: PLAYERS[playerId],
           score: st.totalScore,
-          todayScore: todayEntry.dailyScore,
-          completed: todayEntry.completed,
+          todayScore: viewingEntry.dailyScore,
+          completed: viewingEntry.completed,
           level,
-          date: st.date,
+          date: viewingDate,
           updatedAt: serverTimestamp()
         }, { merge: true });
       } catch (err) {
@@ -773,6 +817,7 @@
     }
 
     let state = loadState(currentPlayer);
+    viewingDate = formatDate(0);
 
     // Particle canvas
     const canvas = document.getElementById("fxCanvas");
@@ -808,7 +853,7 @@
 
     function tickParticles() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const completed = state.checked.length;
+      const completed = getCheckedForDate(state, viewingDate).length;
       if (completed === QUESTS.length && Math.random() < 0.25) {
         particles.push({
           x: Math.random() * canvas.width,
@@ -836,24 +881,54 @@
       requestAnimationFrame(tickParticles);
     }
 
-    function syncTodayHistory() {
-      const dailyScore = QUESTS.filter(q => state.checked.includes(q.id)).reduce((s, q) => s + q.pts, 0);
-      const prevTotal = state.history
-        .filter(h => h.date !== state.date)
-        .reduce((max, h) => Math.max(max, h.totalScore), 0);
-      state.totalScore = prevTotal + dailyScore;
+    function getCheckedForDate(st, targetDate) {
+      const entry = st.history.find(h => h.date === targetDate);
+      if (entry && Array.isArray(entry.checkedIds)) {
+        return entry.checkedIds;
+      }
+      if (targetDate === st.date && Array.isArray(st.checked)) {
+        return st.checked;
+      }
+      return [];
+    }
 
-      const entry = {
-        date: state.date,
-        completed: state.checked.length,
-        dailyScore,
-        totalScore: state.totalScore
-      };
-      const idx = state.history.findIndex(h => h.date === state.date);
-      if (idx >= 0) state.history[idx] = entry;
-      else state.history.push(entry);
-      state.history.sort((a, b) => a.date.localeCompare(b.date));
-      return entry;
+    function setCheckedForDate(st, targetDate, checkedIds) {
+      const entry = st.history.find(h => h.date === targetDate);
+      if (entry) {
+        entry.checkedIds = checkedIds;
+      } else {
+        st.history.push({ date: targetDate, checkedIds, completed: checkedIds.length, dailyScore: 0, totalScore: 0 });
+        st.history.sort((a, b) => a.date.localeCompare(b.date));
+      }
+      if (targetDate === st.date) {
+        st.checked = checkedIds;
+      }
+    }
+
+    function syncHistoryForDate(st, targetDate, checkedIds) {
+      const dailyScore = QUESTS.filter(q => checkedIds.includes(q.id)).reduce((s, q) => s + q.pts, 0);
+      let entry = st.history.find(h => h.date === targetDate);
+      if (entry) {
+        entry.checkedIds = checkedIds;
+        entry.completed = checkedIds.length;
+        entry.dailyScore = dailyScore;
+      } else {
+        entry = { date: targetDate, checkedIds, completed: checkedIds.length, dailyScore, totalScore: 0 };
+        st.history.push(entry);
+      }
+      st.history.sort((a, b) => a.date.localeCompare(b.date));
+
+      let runningTotal = 0;
+      st.history.forEach(h => {
+        const ids = Array.isArray(h.checkedIds) ? h.checkedIds : [];
+        const score = QUESTS.filter(q => ids.includes(q.id)).reduce((s, q) => s + q.pts, 0);
+        h.completed = ids.length;
+        h.dailyScore = score;
+        runningTotal += score;
+        h.totalScore = runningTotal;
+      });
+      st.totalScore = runningTotal;
+      return st.history.find(h => h.date === targetDate);
     }
 
     function getGrade(level) {
@@ -864,7 +939,11 @@
     }
 
     function render({ shouldSyncCloud = false } = {}) {
-      const todayEntry = syncTodayHistory();
+      const today = formatDate(0);
+      const isViewingToday = viewingDate === today;
+
+      const checkedForViewing = getCheckedForDate(state, viewingDate);
+      const viewingEntry = syncHistoryForDate(state, viewingDate, checkedForViewing);
       saveLocalState(currentPlayer, state);
 
       const level = Math.floor(state.totalScore / 150) + 1;
@@ -874,14 +953,17 @@
         btn.classList.toggle("active", btn.dataset.player === currentPlayer);
       });
 
-      document.getElementById("dateBadge").textContent = state.date;
+      document.getElementById("questDateInput").value = viewingDate;
+      document.getElementById("viewingDateTag").textContent = isViewingToday ? "오늘" : viewingDate;
+
+      document.getElementById("dateBadge").textContent = viewingDate;
       document.getElementById("gradeBadge").textContent = getGrade(level);
       document.getElementById("levelVal").textContent = `Lv.${level} · ${xp}`;
-      document.getElementById("todayVal").textContent = `${todayEntry.dailyScore}점`;
+      document.getElementById("todayVal").textContent = `${viewingEntry.dailyScore}점`;
       document.getElementById("totalVal").textContent = `${state.totalScore}점`;
       document.getElementById("xpText").textContent = `${xp} / 150 XP`;
       document.getElementById("xpFill").style.width = `${Math.round((xp / 150) * 100)}%`;
-      document.getElementById("questCountTag").textContent = `${todayEntry.completed} / ${QUESTS.length} 완료`;
+      document.getElementById("questCountTag").textContent = `${viewingEntry.completed} / ${QUESTS.length} 완료`;
 
       const stage = document.getElementById("stage");
       const bubble = document.getElementById("statusBubble");
@@ -896,30 +978,51 @@
       wings.style.display = level >= 3 ? "block" : "none";
 
       const playerName = PLAYERS[currentPlayer];
-      if (todayEntry.completed === 0) {
-        eyesAwake.style.display = "none";
-        eyesSleep.style.display = "block";
-        blanket.style.display = "block";
-        bubble.textContent = `${playerName}의 쿠키 용사가 자고 있어요!`;
-      } else if (todayEntry.completed < QUESTS.length) {
-        stage.classList.add("active");
-        eyesAwake.style.display = "block";
-        eyesSleep.style.display = "none";
-        blanket.style.display = "none";
-        const activeNames = QUESTS.filter(q => state.checked.includes(q.id)).map(q => q.relicName).join(" · ");
-        bubble.textContent = `${playerName} 활동 중! ${activeNames}`;
+      if (!isViewingToday) {
+        if (viewingEntry.completed === 0) {
+          eyesAwake.style.display = "none";
+          eyesSleep.style.display = "block";
+          blanket.style.display = "block";
+          bubble.textContent = `${playerName} · ${viewingDate} 기록 (체크 가능)`;
+        } else if (viewingEntry.completed < QUESTS.length) {
+          stage.classList.add("active");
+          eyesAwake.style.display = "block";
+          eyesSleep.style.display = "none";
+          blanket.style.display = "none";
+          bubble.textContent = `${playerName} · ${viewingDate} 활동 완료`;
+        } else {
+          stage.classList.add("fever");
+          eyesAwake.style.display = "block";
+          eyesSleep.style.display = "none";
+          blanket.style.display = "none";
+          bubble.textContent = `🔥 ${playerName} · ${viewingDate} 3/3 올클리어!`;
+        }
       } else {
-        stage.classList.add("fever");
-        eyesAwake.style.display = "block";
-        eyesSleep.style.display = "none";
-        blanket.style.display = "none";
-        bubble.textContent = `🔥 ${playerName} 피버 타임! 3/3 올클리어!`;
+        if (viewingEntry.completed === 0) {
+          eyesAwake.style.display = "none";
+          eyesSleep.style.display = "block";
+          blanket.style.display = "block";
+          bubble.textContent = `${playerName}의 쿠키 용사가 자고 있어요!`;
+        } else if (viewingEntry.completed < QUESTS.length) {
+          stage.classList.add("active");
+          eyesAwake.style.display = "block";
+          eyesSleep.style.display = "none";
+          blanket.style.display = "none";
+          const activeNames = QUESTS.filter(q => checkedForViewing.includes(q.id)).map(q => q.relicName).join(" · ");
+          bubble.textContent = `${playerName} 활동 중! ${activeNames}`;
+        } else {
+          stage.classList.add("fever");
+          eyesAwake.style.display = "block";
+          eyesSleep.style.display = "none";
+          blanket.style.display = "none";
+          bubble.textContent = `🔥 ${playerName} 피버 타임! 3/3 올클리어!`;
+        }
       }
 
       const list = document.getElementById("questList");
       list.innerHTML = "";
       QUESTS.forEach(q => {
-        const done = state.checked.includes(q.id);
+        const done = checkedForViewing.includes(q.id);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `quest-btn ${done ? "done" : ""}`;
@@ -934,12 +1037,13 @@
           <div class="q-pts">${done ? "완료!" : "+" + q.pts + "점"}</div>
         `;
         btn.addEventListener("click", () => {
-          if (done) {
-            state.checked = state.checked.filter(id => id !== q.id);
-          } else {
-            state.checked = [...state.checked, q.id];
-            burstParticles(state.checked.length === QUESTS.length ? 42 : 24, state.checked.length === QUESTS.length ? "fever" : "active");
+          const updated = done
+            ? checkedForViewing.filter(id => id !== q.id)
+            : [...checkedForViewing, q.id];
+          if (!done && isViewingToday) {
+            burstParticles(updated.length === QUESTS.length ? 42 : 24, updated.length === QUESTS.length ? "fever" : "active");
           }
+          setCheckedForDate(state, viewingDate, updated);
           render({ shouldSyncCloud: true });
         });
         list.appendChild(btn);
@@ -947,7 +1051,7 @@
 
       const relicGrid = document.getElementById("relicGrid");
       relicGrid.innerHTML = QUESTS.map(q => {
-        const unlocked = state.checked.includes(q.id);
+        const unlocked = checkedForViewing.includes(q.id);
         return `
           <div class="relic-card ${unlocked ? "unlocked" : ""}">
             <div class="relic-emoji">${q.relicIcon}</div>
@@ -982,7 +1086,7 @@
       `).join("");
 
       if (shouldSyncCloud) {
-        syncFirestore(currentPlayer, state, todayEntry, level);
+        syncFirestore(currentPlayer, state, viewingEntry, level);
       }
     }
 
@@ -994,10 +1098,26 @@
       });
     });
 
+    document.getElementById("questDateInput").addEventListener("change", (e) => {
+      if (!e.target.value) return;
+      viewingDate = e.target.value;
+      render({ shouldSyncCloud: false });
+    });
+
+    document.getElementById("yesterdayBtn").addEventListener("click", () => {
+      viewingDate = formatDate(-1, viewingDate);
+      render({ shouldSyncCloud: false });
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      viewingDate = formatDate(0);
+      render({ shouldSyncCloud: false });
+    });
+
     document.getElementById("nextDayBtn").addEventListener("click", () => {
-      state.date = formatDate(1, state.date);
-      state.checked = [];
-      render({ shouldSyncCloud: true });
+      viewingDate = formatDate(1, viewingDate);
+      state.date = viewingDate;
+      render({ shouldSyncCloud: false });
     });
 
     const resetModal = document.getElementById("resetModal");
@@ -1009,6 +1129,7 @@
     document.getElementById("cancelResetBtn").addEventListener("click", () => resetModal.classList.remove("open"));
     document.getElementById("confirmResetBtn").addEventListener("click", () => {
       state = defaultState();
+      viewingDate = formatDate(0);
       resetModal.classList.remove("open");
       render({ shouldSyncCloud: true });
     });
