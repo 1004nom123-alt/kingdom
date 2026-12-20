@@ -6,16 +6,13 @@
 </head>
 <body>
 
-  <!-- 점수가 표시될 화면 요소 -->
   <h1>현재 점수: <span id="score">0</span>점</h1>
 
   <script type="module">
-    // 파이어베이스 SDK 임포트 (버전 13.5.1로 통일)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-    // Firebase 설정 객체
     const firebaseConfig = {
       apiKey: "AIzaSyCjGLJRzCS8Z-6xURRtx2g6bHctxA9BRew",
       authDomain: "kingdom-7f354.firebaseapp.com",
@@ -26,15 +23,12 @@
       measurementId: "G-7RY0WGFJ5P"
     };
 
-    // 파이어베이스 초기화 (한 번만 실행)
     const app = initializeApp(firebaseConfig);
     const analytics = getAnalytics(app);
     const db = getFirestore(app);
 
-    // 점수 불러오기 함수
     async function loadScore() {
       try {
-        // 'scores' 컬렉션의 'user1' 문서 참조 (경로 수정 가능)
         const docRef = doc(db, "scores", "user1");
         const docSnap = await getDoc(docRef);
 
@@ -49,7 +43,6 @@
       }
     }
 
-    // 페이지가 로드되면 점수 불러오기 함수 실행
     loadScore();
   </script>
 
